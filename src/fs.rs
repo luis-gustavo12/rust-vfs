@@ -88,13 +88,10 @@ impl FileSystem {
             return Err("Invalid path!!".into());
         }
 
-        let mut parts: Vec<String> = path.split("/").map(String::from).collect();
-
-        if parts[0] == "" {
-            parts.remove(0);
-        }
-
-        Ok(parts)
+        Ok(path
+            .split('/')
+            .filter(|p| !p.is_empty())
+            .map(String::from).collect())
 
     }
 
@@ -154,12 +151,13 @@ impl FileSystem {
 
         let parts = rsl.unwrap();
 
-        let aux_iter_nodes = &self.root.children;
+        // the auxiliar root. I need the root, so that I don't get borrowship problems
+        let mut aux_iter_node_root = Rc::clone(&self.root);
 
         // Insert the first one
-        if aux_iter_nodes.borrow_mut().is_empty() {
+        if aux_iter_node_root.children.borrow().is_empty() {
 
-            let mut i = 0;
+            let mut _i = 0;
             let mut last_node: Weak<Node> = Rc::downgrade(&self.root);
 
             for part in parts {
@@ -175,14 +173,80 @@ impl FileSystem {
                 upgraded_node.children.borrow_mut().push(Rc::new(node));
 
                 last_node = Rc::downgrade(&upgraded_node.children.borrow_mut().last().unwrap());
-                i += 1;
+                _i += 1;
 
             }
 
+            return;
+
         }
 
-        let matching_parts_names = 0;
-        
+        let mut matching_parts_names = 0;
+        let mut stop = false;
+        let mut found = false;
+        let mut aux_node: Option<Rc<Node>> = None;
+
+        while !stop {
+
+            let node_parts: Vec<Rc<Node>> = aux_iter_node_root.children.borrow().iter().map(|node| {
+                node.clone()
+            }).collect();
+
+            if node_parts.is_empty() {
+               let new_node = Node::create_node(
+                   NodeTypes::File,
+                   entity_name.into(),
+                   &aux_iter_node_root
+               );
+                aux_iter_node_root.as_ref().children.borrow_mut().push(Rc::new(new_node));
+                stop = false;
+                break;
+            }
+
+            for n in node_parts.clone() {
+                println!("Name: {}", n.name);
+
+                if n.name == parts[matching_parts_names] {
+                    found = true;
+                    aux_node = Some(n.clone());
+                    matching_parts_names += 1;
+                    break;
+                }
+
+            }
+
+            drop(node_parts);
+
+            if found == true {
+                aux_iter_node_root = Rc::clone(aux_node.as_ref().unwrap());
+                continue;
+            }
+
+
+            // if it got here, it s a totally new branch
+
+            loop {
+
+                let new_node = Node::create_node(
+                    if matching_parts_names >= parts.len() { NodeTypes::Directory } else { NodeTypes::File },
+                    parts[matching_parts_names].clone(),
+                    &Rc::clone(&aux_iter_node_root),
+                );
+
+                let child = Rc::new(new_node);
+
+                aux_iter_node_root.as_ref().children.borrow_mut().push(Rc::clone(&child));
+                aux_iter_node_root = child;
+                matching_parts_names += 1;
+
+                if matching_parts_names >= parts.len() {
+                    stop = true;
+                    break;
+                }
+            }
+
+
+        }
 
 
 
