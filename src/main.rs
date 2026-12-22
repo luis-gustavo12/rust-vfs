@@ -21,6 +21,12 @@ fn main() {
         "new-file.txt"
     );
 
+    fs.create(
+        NodeTypes::File,
+        "/dev",
+        "foofile.py"
+    );
+
 
 
     
