@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::fmt::{write, Display, Formatter};
 use std::rc::{Rc, Weak};
 
 
@@ -253,6 +254,44 @@ impl FileSystem {
 
     }
 
+}
+
+impl Display for Node {
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+        write!(f, "[Name: {}, Type: {:?}, Is Root {}]", self.name, self.kind, self.parent.is_none())
+
+        if !self.children.borrow().is_empty() {
+           write!(f, "---------->");
+        }
+
+
+    }
+}
+
+impl Display for FileSystem {
+
+    fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
+
+        let mut aux_iter_node = &Rc::clone(&self.root);
+
+        write!(f, "{}", aux_iter_node)?;
+
+        while !aux_iter_node.children.borrow().is_empty() {
+
+
+
+
+
+        }
+
+
+
+        write!(f, "Hello")
+
+
+
+
+    }
 }
 
 
